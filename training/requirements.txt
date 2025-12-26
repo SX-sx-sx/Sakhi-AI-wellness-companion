@@ -1,0 +1,13 @@
+# NOTE: Install PyTorch separately for your CUDA/ROCm setup, then install these.
+# See: https://pytorch.org/get-started/locally/
+
+accelerate>=0.33.0
+datasets>=2.19.0
+peft>=0.11.1
+safetensors>=0.4.3
+sentencepiece>=0.2.0
+transformers>=4.41.0
+trl>=0.9.6
+huggingface_hub>=0.24.0
+rich>=13.7.0
+

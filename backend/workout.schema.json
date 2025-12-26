@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sakhi-ai.local/schemas/workout.schema.json",
+  "title": "Universal Workout & Exercise Classification Schema",
+  "type": "object",
+  "required": ["id", "name", "primary_modalities"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique workout or exercise identifier"
+    },
+    "name": {
+      "type": "string",
+      "description": "Common or branded name of the workout/exercise"
+    },
+    "description": {
+      "type": "string"
+    },
+    "primary_modalities": {
+      "type": "array",
+      "items": {
+        "enum": ["cardio", "resistance", "flexibility", "mobility", "neuromotor", "hybrid"]
+      }
+    },
+    "intensity": {
+      "type": "object",
+      "properties": {
+        "met_value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "met_category": {
+          "enum": ["light", "moderate", "vigorous"]
+        },
+        "rpe_range": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "heart_rate_zone": {
+          "enum": ["zone1", "zone2", "zone3", "zone4", "zone5"]
+        },
+        "percent_1rm_range": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 100 },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "energy_system_bias": {
+      "type": "array",
+      "items": { "enum": ["aerobic", "anaerobic_alactic", "anaerobic_lactic"] }
+    },
+    "equipment": {
+      "type": "object",
+      "properties": {
+        "equipment_level": {
+          "enum": ["none", "minimal", "portable", "gym_standard", "specialized"]
+        },
+        "equipment_items": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "location": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "home_small_space",
+          "home_with_equipment",
+          "gym",
+          "studio",
+          "outdoor_urban",
+          "outdoor_nature",
+          "pool",
+          "field_or_court",
+          "workplace",
+          "travel",
+          "virtual"
+        ]
+      }
+    },
+    "movement_patterns": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "squat",
+          "hinge",
+          "lunge",
+          "push_horizontal",
+          "push_vertical",
+          "pull_horizontal",
+          "pull_vertical",
+          "rotation",
+          "anti_rotation",
+          "core",
+          "balance",
+          "stretch",
+          "carry",
+          "jump",
+          "land",
+          "crawl",
+          "run",
+          "walk",
+          "cycle",
+          "row",
+          "swim",
+          "strike",
+          "throw"
+        ]
+      }
+    },
+    "biomechanics": {
+      "type": "object",
+      "properties": {
+        "compound_or_isolation": {
+          "enum": ["compound", "isolation", "mixed"]
+        },
+        "kinetic_chain": {
+          "enum": ["open", "closed", "mixed"]
+        }
+      }
+    },
+    "muscle_groups": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves",
+          "hip_flexors",
+          "core",
+          "lower_back",
+          "chest",
+          "upper_back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "full_body"
+        ]
+      }
+    },
+    "impact_profile": {
+      "type": "object",
+      "properties": {
+        "impact_level": {
+          "enum": ["none", "low", "moderate", "high"]
+        },
+        "joint_load_focus": {
+          "type": "array",
+          "items": { "enum": ["knees", "hips", "ankles", "shoulders", "spine", "wrists"] }
+        }
+      }
+    },
+    "skill_and_accessibility": {
+      "type": "object",
+      "properties": {
+        "skill_level": {
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "balance_requirement": {
+          "enum": ["low", "moderate", "high"]
+        }
+      }
+    },
+    "population_tags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "women_focused",
+          "joint_friendly",
+          "pregnancy_safe",
+          "postpartum",
+          "pcos_friendly",
+          "menopause_support",
+          "beginner_friendly",
+          "senior_friendly"
+        ]
+      }
+    },
+    "contraindications": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "session_structure": {
+      "type": "array",
+      "items": {
+        "enum": ["steady_state", "intervals", "hiit", "circuit", "emom", "amrap", "strength_sets", "flow", "class_format"]
+      }
+    },
+    "typical_duration_minutes": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1 },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "source_reference": {
+      "type": "string",
+      "description": "Optional reference (research, compendium code, trainer, tradition)"
+    }
+  }
+}
+
+

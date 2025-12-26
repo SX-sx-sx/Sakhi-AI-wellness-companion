@@ -1,0 +1,5 @@
+# Optional CUDA-only extras for QLoRA / 4-bit training.
+# Install these only on NVIDIA/CUDA machines.
+
+bitsandbytes>=0.43.0
+

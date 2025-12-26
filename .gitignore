@@ -1,0 +1,46 @@
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtualenv
+.venv/
+venv/
+backend/.venv/
+training/.venv/
+
+# Local data / logs / pid files
+backend/data/
+*.log
+*.pid
+*.db
+*.sqlite3
+
+# Env secrets
+.env
+.env.*
+
+# Compendium PDFs / local datasets (licensed content should not be committed)
+*compendium*.pdf
+1_2024-adult-compendium_1_2024.pdf
+
+# Training artifacts
+training/runs/
+training/output/
+training/checkpoints/
+training/data/*.jsonl
+!training/data/*.example.jsonl
+training/*.gguf
+training/*.safetensors
+
+# Editor/IDE
+.idea/
+.vscode/
+.cursor/
+

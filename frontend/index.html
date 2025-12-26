@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en" class="booting">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sakhi AI — Your body. Your rhythm</title>
+  <!-- Optional: set to '/api' when frontend and backend are served behind the same origin -->
+  <meta name="api-base" content="" />
+  <script>
+    // Best practice for cookie-based sessions in local dev:
+    // `localhost` and `127.0.0.1` are treated as different "sites", so SameSite=Lax session cookies
+    // won't be sent to the backend when the frontend is on `localhost` but the API calls `127.0.0.1`.
+    // Redirect to 127.0.0.1 so frontend+backend share the same site and sessions work reliably.
+    (function () {
+      try {
+        if (window.location.hostname === "localhost") {
+          var url = new URL(window.location.href);
+          url.hostname = "127.0.0.1";
+          window.location.replace(url.toString());
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=2025-12-26-27" />
+  <link rel="icon" href="assets/sakhi-mark.svg" type="image/svg+xml" />
+</head>
+<body>
+  <!-- Live wallpaper (gentle aurora/mesh) -->
+  <div id="wallpaper" class="wallpaper" aria-hidden="true">
+    <span class="wallpaper-blob wb1"></span>
+    <span class="wallpaper-blob wb2"></span>
+    <span class="wallpaper-blob wb3"></span>
+    <span class="wallpaper-blob wb4"></span>
+    <span class="wallpaper-blob wb5"></span>
+  </div>
+
+  <!-- Boot splash: prevents “login flash” / “app flash” while we check session state. -->
+  <div id="bootSplash" class="boot-splash" aria-hidden="false">
+    <div class="boot-card">
+      <div class="orb boot-orb" aria-hidden="true" style="--orb-speed: 4.6s;">
+        <div class="orb-goo" aria-hidden="true">
+          <span class="orb-blob b1"></span>
+          <span class="orb-blob b2"></span>
+          <span class="orb-blob b3"></span>
+        </div>
+        <div class="orb-gloss" aria-hidden="true"></div>
+        <img class="orb-mark" src="assets/sakhi-mark.svg" alt="" aria-hidden="true" />
+      </div>
+      <div class="boot-text">
+        <div class="boot-title">Sakhi AI</div>
+        <div class="boot-sub">Your body. Your rhythm</div>
+        <div class="boot-sub2">Loading your space…</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="profileGate" class="gate-backdrop">
+    <div class="gate-card">
+      <div class="gate-hero">
+        <img class="gate-logo" src="assets/sakhi-mark.svg" alt="Sakhi AI" />
+        <div class="gate-title">Choose your profile</div>
+        <div class="gate-sub">Pick your space to keep everything personal.</div>
+      </div>
+      <div id="profileList" class="profile-list"></div>
+      <div class="gate-actions">
+        <button id="manageProfiles" type="button" class="ghost">Manage profiles</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="manageModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Manage profiles</div>
+          <div class="modal-sub">Edit or remove profiles.</div>
+        </div>
+        <button id="closeManageModal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="manageList" class="manage-list"></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand" aria-label="Sakhi AI — Your body. Your rhythm">
+      <img class="brand-logo" src="assets/sakhi-mark.svg" alt="" aria-hidden="true" />
+      <div class="brand-text">
+        <span class="brand-name">Sakhi AI</span>
+        <span class="brand-tagline">Your body. Your rhythm</span>
+      </div>
+    </div>
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="home" role="tab" aria-selected="true" aria-controls="tab-home">Check-in</button>
+      <button class="tab-btn" type="button" data-tab="assistant" role="tab" aria-selected="false" aria-controls="tab-assistant tab-assistant-footer">Assistant</button>
+      <button class="tab-btn" type="button" data-tab="articles" role="tab" aria-selected="false" aria-controls="tab-articles">Articles</button>
+      <button class="tab-btn" type="button" data-tab="trends" role="tab" aria-selected="false" aria-controls="tab-trends">Trends</button>
+    </nav>
+    <div class="actions">
+      <button id="profileMenuBtn" class="ghost small">Profile ▾</button>
+      <div id="profileMenu" class="dropdown" aria-hidden="true">
+        <div id="activeProfile" class="dropdown-label text-dim"></div>
+        <button id="menuSwitch" class="dropdown-item">Switch profile</button>
+        <button id="menuEdit" class="dropdown-item">Edit profile</button>
+        <button id="menuSignOut" class="dropdown-item danger">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="tab-panel panel-fill active" data-tab-panel="home" id="tab-home" aria-hidden="false">
+      <div class="panel-grid">
+        <div class="card">
+          <div class="checkin-hero" aria-hidden="true">
+            <div id="checkinOrb" class="orb" title="A calming little breathing orb">
+              <div class="orb-goo" aria-hidden="true">
+                <span class="orb-blob b1"></span>
+                <span class="orb-blob b2"></span>
+                <span class="orb-blob b3"></span>
+              </div>
+              <div class="orb-gloss" aria-hidden="true"></div>
+            </div>
+            <div class="checkin-hero-copy">
+              <div class="checkin-hero-title">Your body. Your rhythm</div>
+            </div>
+          </div>
+
+          <form id="checkinForm" class="checkin-form checkin-form-fancy">
+            <!-- Hidden inputs keep compatibility with existing JS and API payloads -->
+            <input id="energy" type="hidden" value="ok" />
+            <input id="sleep" type="hidden" value="ok" />
+            <input id="stress" type="hidden" value="med" />
+            <input id="cramps" type="hidden" value="none" />
+            <input id="bleeding" type="hidden" value="none" />
+            <input id="cycle_phase" type="hidden" value="unknown" />
+            <input id="cycle_day" type="hidden" value="" />
+            <input id="location" type="hidden" value="home" />
+            <input id="goal_hint" type="hidden" value="feel better" />
+            <input id="preference" type="hidden" value="gentle" />
+            <input id="injury_flags" type="hidden" value="[]" />
+            <input id="soreness" type="hidden" value="none" />
+            <input id="motivation" type="hidden" value="ok" />
+
+            <div class="checkin-toolbar">
+              <div class="checkin-toolbar-actions">
+                <button
+                  id="checkinCustomizeBtn"
+                  type="button"
+                  class="icon-circle ripple"
+                  aria-label="Customize check-in layout"
+                  aria-pressed="false"
+                >
+                  <span class="icon" aria-hidden="true"></span>
+                </button>
+                <button
+                  id="checkinResetLayoutBtn"
+                  type="button"
+                  class="icon-circle ripple"
+                  aria-label="Reset check-in layout"
+                  hidden
+                >
+                  <span class="icon" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <div id="checkinDashboard" class="dash" aria-label="Check-in dashboard">
+              <!-- Date Card -->
+              <div class="dash-card date-card" data-card-id="date" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Date</div>
+                </div>
+                <div class="dash-body">
+                  <div class="date-picker-wrapper">
+                    <button type="button" id="checkinPrevDay" class="date-nav-btn" aria-label="Previous day">
+                      <span class="date-nav-icon">‹</span>
+                    </button>
+                    <div class="date-display-card">
+                      <div class="date-display-top">
+                        <div class="date-day-name" id="dateDayName">Mon</div>
+                        <div class="date-day-number" id="dateDayNumber">24</div>
+                      </div>
+                      <div class="date-display-bottom">
+                        <div class="date-month-year" id="dateMonthYear">Dec 2024</div>
+                      </div>
+                      <input id="checkinDate" type="date" class="date-input-hidden" />
+                    </div>
+                    <button type="button" id="checkinNextDay" class="date-nav-btn" aria-label="Next day">
+                      <span class="date-nav-icon">›</span>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <!-- Time Card -->
+              <div class="dash-card time-card" data-card-id="time" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Time</div>
+                </div>
+                <div class="dash-body">
+                  <div class="checkin-clock-row">
+                    <div class="clock" aria-label="Check-in time dial">
+                      <input id="checkinClockRange" class="clock-range" type="range" min="0" max="1435" step="5" value="480" />
+                      <div class="clock-face" aria-hidden="true">
+                        <div class="clock-rotor" aria-hidden="true">
+                          <div class="clock-ticks"></div>
+                          <div class="clock-hand"></div>
+                        </div>
+                        <div class="clock-center">
+                          <div class="clock-value"><span id="checkinTimeLabel">08:00</span></div>
+                        </div>
+                      </div>
+                    </div>
+                    <input id="checkinTime" type="time" step="300" class="time-input-fallback" />
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="cycle" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Cycle</div>
+                </div>
+                <div class="dash-body">
+                  <div class="cycle-row">
+                    <div class="cycle-toggle" role="switch" aria-label="On period">
+                      <button id="periodOffBtn" type="button" class="cycle-btn" data-value="off" aria-pressed="true">Not on period</button>
+                      <button id="periodOnBtn" type="button" class="cycle-btn" data-value="on" aria-pressed="false">On period</button>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="timeAvailable" data-size="75" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Workout time available</div>
+                </div>
+                <div class="dash-body">
+                  <div class="dial" aria-label="Time available (minutes)">
+                    <input id="timeAvailable" class="dial-range" type="range" min="5" max="180" step="5" value="20" />
+                    <div class="dial-face" aria-hidden="true">
+                      <div class="dial-rotor" aria-hidden="true">
+                        <div class="dial-ticks"></div>
+                        <div class="dial-notch"></div>
+                      </div>
+                      <div class="dial-center">
+                        <div class="dial-value"><span id="timeAvailableLabel">20</span><span class="dial-unit">min</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="location" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Location</div>
+                  <div class="meter-pill" data-choice-pill="location">HOME</div>
+                </div>
+                <div class="dash-body">
+                  <div class="chip-grid" data-choice-group="location" data-target="location" aria-label="Location">
+                    <button type="button" class="pill choice-pill active" data-value="home" aria-pressed="true">Home</button>
+                    <button type="button" class="pill choice-pill" data-value="outside" aria-pressed="false">Outdoors</button>
+                    <button type="button" class="pill choice-pill" data-value="park" aria-pressed="false">Park</button>
+                    <button type="button" class="pill choice-pill" data-value="trail" aria-pressed="false">Trail</button>
+                    <button type="button" class="pill choice-pill" data-value="gym" aria-pressed="false">Gym</button>
+                    <button type="button" class="pill choice-pill" data-value="studio" aria-pressed="false">Studio</button>
+                    <button type="button" class="pill choice-pill" data-value="pool" aria-pressed="false">Pool</button>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="goal" data-size="75" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Goal</div>
+                  <div class="meter-pill" data-choice-pill="goal_hint">FEEL BETTER</div>
+                </div>
+                <div class="dash-body">
+                  <div class="chip-grid" data-choice-group="goal_hint" data-target="goal_hint" aria-label="Goal">
+                    <button type="button" class="pill choice-pill active" data-value="feel better" aria-pressed="true">Feel better</button>
+                    <button type="button" class="pill choice-pill" data-value="reduce stress" aria-pressed="false">Reduce stress</button>
+                    <button type="button" class="pill choice-pill" data-value="build endurance" aria-pressed="false">Endurance</button>
+                    <button type="button" class="pill choice-pill" data-value="build strength" aria-pressed="false">Strength</button>
+                    <button type="button" class="pill choice-pill" data-value="improve mobility" aria-pressed="false">Mobility</button>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="preference" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Style</div>
+                  <div class="meter-pill" data-choice-pill="preference">GENTLE</div>
+                </div>
+                <div class="dash-body">
+                  <div class="chip-grid" data-choice-group="preference" data-target="preference" aria-label="Preference">
+                    <button type="button" class="pill choice-pill active" data-value="gentle" aria-pressed="true">Gentle</button>
+                    <button type="button" class="pill choice-pill" data-value="yoga" aria-pressed="false">Yoga</button>
+                    <button type="button" class="pill choice-pill" data-value="pilates" aria-pressed="false">Pilates</button>
+                    <button type="button" class="pill choice-pill" data-value="dance" aria-pressed="false">Dance</button>
+                    <button type="button" class="pill choice-pill" data-value="strength" aria-pressed="false">Strength</button>
+                    <button type="button" class="pill choice-pill" data-value="cardio" aria-pressed="false">Cardio</button>
+                    <button type="button" class="pill choice-pill" data-value="boxing" aria-pressed="false">Boxing</button>
+                    <button type="button" class="pill choice-pill" data-value="swim" aria-pressed="false">Swim</button>
+                    <button type="button" class="pill choice-pill" data-value="mobility" aria-pressed="false">Mobility</button>
+                    <button type="button" class="pill choice-pill" data-value="recovery" aria-pressed="false">Recovery</button>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="injury" data-size="75" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Injury / pain</div>
+                  <div class="meter-pill" data-choice-pill="injury_flags">NONE</div>
+                </div>
+                <div class="dash-body">
+                  <div class="chip-grid" data-choice-group="injury_flags" data-target="injury_flags" data-multi="true" aria-label="Injury flags">
+                    <button type="button" class="pill choice-pill" data-value="knee" aria-pressed="false">Knee</button>
+                    <button type="button" class="pill choice-pill" data-value="back" aria-pressed="false">Back</button>
+                    <button type="button" class="pill choice-pill" data-value="shoulder" aria-pressed="false">Shoulder</button>
+                    <button type="button" class="pill choice-pill" data-value="wrist" aria-pressed="false">Wrist</button>
+                    <button type="button" class="pill choice-pill" data-value="hip" aria-pressed="false">Hip</button>
+                    <button type="button" class="pill choice-pill" data-value="ankle" aria-pressed="false">Ankle</button>
+                    <button type="button" class="pill choice-pill" data-value="neck" aria-pressed="false">Neck</button>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="readiness" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Workout readiness</div>
+                  <div id="readinessText" class="dash-meta text-dim">—</div>
+                </div>
+                <div class="dash-body">
+                  <div class="readiness-bar" aria-hidden="true">
+                    <div id="readinessFill" class="readiness-fill"></div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="energy" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Energy</div>
+                  <div class="meter-pill" data-meter-pill>OK</div>
+                </div>
+                <div class="dash-body">
+                  <div class="meter" data-target="energy" data-label="Energy">
+                    <div class="meter-track" role="radiogroup" aria-label="Energy">
+                      <button type="button" class="meter-dot" data-value="low" aria-checked="false" aria-label="Low"></button>
+                      <button type="button" class="meter-dot" data-value="ok" aria-checked="true" aria-label="OK"></button>
+                      <button type="button" class="meter-dot" data-value="high" aria-checked="false" aria-label="High"></button>
+                      <div class="meter-fill" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="sleep" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Sleep</div>
+                  <div class="meter-pill" data-meter-pill>OK</div>
+                </div>
+                <div class="dash-body">
+                  <div class="meter" data-target="sleep" data-label="Sleep">
+                    <div class="meter-track" role="radiogroup" aria-label="Sleep">
+                      <button type="button" class="meter-dot" data-value="poor" aria-checked="false" aria-label="Poor"></button>
+                      <button type="button" class="meter-dot" data-value="ok" aria-checked="true" aria-label="OK"></button>
+                      <button type="button" class="meter-dot" data-value="great" aria-checked="false" aria-label="Great"></button>
+                      <div class="meter-fill" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="stress" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Stress</div>
+                  <div class="meter-pill" data-meter-pill>MED</div>
+                </div>
+                <div class="dash-body">
+                  <div class="meter" data-target="stress" data-label="Stress">
+                    <div class="meter-track" role="radiogroup" aria-label="Stress">
+                      <button type="button" class="meter-dot" data-value="low" aria-checked="false" aria-label="Low"></button>
+                      <button type="button" class="meter-dot" data-value="med" aria-checked="true" aria-label="Medium"></button>
+                      <button type="button" class="meter-dot" data-value="high" aria-checked="false" aria-label="High"></button>
+                      <div class="meter-fill" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="soreness" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Soreness</div>
+                  <div class="meter-pill" data-meter-pill>NONE</div>
+                </div>
+                <div class="dash-body">
+                  <div class="meter" data-target="soreness" data-label="Soreness">
+                    <div class="meter-track" role="radiogroup" aria-label="Soreness">
+                      <button type="button" class="meter-dot" data-value="none" aria-checked="true" aria-label="None"></button>
+                      <button type="button" class="meter-dot" data-value="mild" aria-checked="false" aria-label="Mild"></button>
+                      <button type="button" class="meter-dot" data-value="moderate" aria-checked="false" aria-label="Moderate"></button>
+                      <button type="button" class="meter-dot" data-value="high" aria-checked="false" aria-label="High"></button>
+                      <div class="meter-fill" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="motivation" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Motivation</div>
+                  <div class="meter-pill" data-meter-pill>OK</div>
+                </div>
+                <div class="dash-body">
+                  <div class="meter" data-target="motivation" data-label="Motivation">
+                    <div class="meter-track" role="radiogroup" aria-label="Motivation">
+                      <button type="button" class="meter-dot" data-value="low" aria-checked="false" aria-label="Low"></button>
+                      <button type="button" class="meter-dot" data-value="ok" aria-checked="true" aria-label="OK"></button>
+                      <button type="button" class="meter-dot" data-value="high" aria-checked="false" aria-label="High"></button>
+                      <div class="meter-fill" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="cramps" data-period-only="true" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Cramps</div>
+                  <div class="meter-pill" data-meter-pill>NONE</div>
+                </div>
+                <div class="dash-body">
+                  <div class="meter" data-target="cramps" data-label="Cramps">
+                    <div class="meter-track" role="radiogroup" aria-label="Cramps">
+                      <button type="button" class="meter-dot" data-value="none" aria-checked="true" aria-label="None"></button>
+                      <button type="button" class="meter-dot" data-value="mild" aria-checked="false" aria-label="Mild"></button>
+                      <button type="button" class="meter-dot" data-value="moderate" aria-checked="false" aria-label="Moderate"></button>
+                      <button type="button" class="meter-dot" data-value="high" aria-checked="false" aria-label="High"></button>
+                      <div class="meter-fill" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card" data-card-id="bleeding" data-period-only="true" data-size="50" style="--h:1;">
+                <div class="dash-head">
+                  <div class="dash-title">Bleeding</div>
+                  <div class="meter-pill" data-meter-pill>NONE</div>
+                </div>
+                <div class="dash-body">
+                  <div class="meter" data-target="bleeding" data-label="Bleeding">
+                    <div class="meter-track" role="radiogroup" aria-label="Bleeding">
+                      <button type="button" class="meter-dot" data-value="none" aria-checked="true" aria-label="None"></button>
+                      <button type="button" class="meter-dot" data-value="light" aria-checked="false" aria-label="Light"></button>
+                      <button type="button" class="meter-dot" data-value="medium" aria-checked="false" aria-label="Medium"></button>
+                      <button type="button" class="meter-dot" data-value="heavy" aria-checked="false" aria-label="Heavy"></button>
+                      <div class="meter-fill" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="dash-resize" aria-label="Resize card"></button>
+              </div>
+
+              <div class="dash-card dash-card--actions" data-card-id="actions" data-size="100" data-fixed="bottom" style="--h:1;">
+                <div class="dash-body">
+                  <div class="checkin-actions">
+                    <button type="submit" class="btn-primary ripple">Save check-in</button>
+                    <button type="button" id="checkinReset" class="ghost small ripple">Reset form</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel panel-fill" data-tab-panel="assistant" id="tab-assistant" aria-hidden="true">
+      <div class="assistant-toolbar" aria-label="Assistant controls">
+        <button id="newChatBtn" type="button" class="ghost small ripple" aria-label="Start a new chat">
+          New chat
+        </button>
+      </div>
+      <section class="chat" id="chatPane">
+        <div class="message assistant">
+          <div class="bubble">
+            Good morning 🌱 How are you feeling right now?
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-panel panel-fill" data-tab-panel="articles" id="tab-articles" aria-hidden="true">
+      <div class="card">
+        <div class="card-title">Articles</div>
+        <div class="article-controls">
+          <select id="articleTopic">
+            <option value="">All topics</option>
+            <option value="cycle">Cycle</option>
+            <option value="stress">Stress</option>
+            <option value="energy">Energy</option>
+            <option value="pms">PMS</option>
+            <option value="sleep">Sleep</option>
+            <option value="nutrition">Nutrition</option>
+            <option value="mental-health">Mental health</option>
+            <option value="movement">Movement</option>
+            <option value="recovery">Recovery</option>
+          </select>
+          <button id="refreshArticles" type="button" class="btn-primary ripple">Refresh</button>
+        </div>
+        <div id="articles"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel panel-fill" data-tab-panel="trends" id="tab-trends" aria-hidden="true">
+      <div class="card">
+        <div class="card-title">Trends</div>
+        <div id="historySpark"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="composer tab-panel" data-tab-panel="assistant" id="tab-assistant-footer" aria-hidden="true">
+    <textarea id="input" rows="2" placeholder="Tell me how you're feeling…"></textarea>
+    <button id="sendBtn" class="btn-primary ripple">Send</button>
+  </footer>
+
+  <div id="profileModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Add a profile</div>
+          <div class="modal-sub">Create a space for someone new.</div>
+        </div>
+        <button id="closeModal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="profileForm" class="profile-form">
+        <div class="avatar-row">
+          <div class="avatar-picker" id="avatarPreview">😊</div>
+          <input id="profileName" type="text" placeholder="Display name" required />
+        </div>
+        <button type="button" id="openSetPin" class="ghost small">Set PIN</button>
+        <button type="submit" class="btn-primary ripple">Create</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="avatarModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Choose an avatar</div>
+          <div class="modal-sub">Pick something that feels like you.</div>
+        </div>
+        <button id="closeAvatarModal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="avatarGrid" class="avatar-grid"></div>
+    </div>
+  </div>
+
+  <div id="pinSetupModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Set a PIN</div>
+          <div class="modal-sub">Add a 4-digit PIN for this profile.</div>
+        </div>
+        <button id="closePinSetupModal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="pin-setup">
+        <div class="pin-label">Enter PIN</div>
+        <div class="pin-grid" id="pinSetupPrimaryGrid">
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Enter PIN digit" autocomplete="one-time-code" />
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Enter PIN digit" autocomplete="one-time-code" />
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Enter PIN digit" autocomplete="one-time-code" />
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Enter PIN digit" autocomplete="one-time-code" />
+        </div>
+        <div class="pin-label">Confirm PIN</div>
+        <div class="pin-grid" id="pinSetupConfirmGrid">
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Confirm PIN digit" autocomplete="one-time-code" />
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Confirm PIN digit" autocomplete="one-time-code" />
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Confirm PIN digit" autocomplete="one-time-code" />
+          <input class="pin-prompt-box pin-setup-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Confirm PIN digit" autocomplete="one-time-code" />
+        </div>
+        <div id="pinSetupError" class="pin-error text-dim" role="alert" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pinModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Enter PIN</div>
+        <button id="closePinModal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="pin-grid pin-prompt" id="pinPromptGrid">
+        <input class="pin-prompt-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="PIN digit" autocomplete="one-time-code" />
+        <input class="pin-prompt-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="PIN digit" autocomplete="one-time-code" />
+        <input class="pin-prompt-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="PIN digit" autocomplete="one-time-code" />
+        <input class="pin-prompt-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="PIN digit" autocomplete="one-time-code" />
+      </div>
+    </div>
+  </div>
+
+  <script src="articles.js?v=2025-12-26-27"></script>
+  <script src="trends.js?v=2025-12-26-27"></script>
+  <script src="app.js?v=2025-12-26-27"></script>
+</body>
+</html>
+
